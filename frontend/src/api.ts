@@ -17,6 +17,17 @@ export interface GraphResponse {
   edges: GraphEdge[]
 }
 
+export interface RoutesResponse extends GraphResponse {
+  routes: string[][]
+}
+
+export async function fetchRoutes(filters: string[]): Promise<RoutesResponse> {
+  const params = new URLSearchParams(filters.map((name) => ['filter', name]))
+  const res = await fetch(`/api/routes?${params}`)
+  if (!res.ok) throw new Error(`Failed to load routes: ${res.status}`)
+  return res.json()
+}
+
 export async function fetchGraph(): Promise<GraphResponse> {
   const res = await fetch('/api/graph')
   if (!res.ok) throw new Error(`Failed to load graph: ${res.status}`)
