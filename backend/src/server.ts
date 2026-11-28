@@ -1,11 +1,22 @@
 import express from 'express';
+import { graphRouter } from './routers/graph.router';
+import { apiKeyAuth } from './middleware/auth';
+
+const PORT = Number(process.env.PORT) || 3000;
+
+if (!process.env.API_KEY) {
+  console.error('Missing required API key configuration (see README)');
+  process.exit(1);
+}
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use(apiKeyAuth);
+app.use(graphRouter);
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`Backend listening on http://localhost:${PORT}`);
