@@ -22,6 +22,13 @@ All endpoints except `/health` require an `x-api-key` header matching `API_KEY`.
 |---|---|---|
 | GET | `/health` | Liveness check |
 | GET | `/graph` | Full graph as `{ nodes, edges }` |
+| GET | `/routes?filter=a&filter=b` | Routes matching **all** given filters, as `{ nodes, edges, routes }`. At least one filter is required. |
+
+Filters: `publicStart` (first node is `publicExposed`), `endsInSink` (last node is `rds`), `hasVulnerability` (any node has vulnerabilities).
+
+```bash
+curl -H "x-api-key: $API_KEY" "localhost:3000/routes?filter=endsInSink&filter=hasVulnerability"
+```
 
 Example:
 
@@ -39,7 +46,7 @@ curl -H "x-api-key: $API_KEY" localhost:3000/graph
 ## Design
 
 - **Layers:** router (paths) → controller (HTTP) → service (logic).
-- **Loading:** the JSON is loaded once at startup into memory (node map + adjacency list). The data is small and static, so no external cache is needed.
+- **Loading:** the JSON is loaded once at startup into memory (node map + adjacency list). The data is small and static, so no external cache is needed. The graph (and all routes) are built at module top level; Node runs that code only on the first import and caches the module, so every later `import { graph }` reuses the same in-memory object — no disk reads per request.
 - **Response shape:** flat `nodes` / `edges` with edges referencing node ids, which is ready for client graph libraries (React Flow, Cytoscape, D3).
 
 ## Assumptions & data notes
@@ -47,3 +54,6 @@ curl -H "x-api-key: $API_KEY" localhost:3000/graph
 - `name` is the unique node id; edges reference nodes by name.
 - Edge `to` may be a string or an array; both are supported.
 - Edges pointing to unknown nodes (e.g. `assurance-service`) are skipped with a warning.
+- A **route** is any directed path of 2+ nodes with no repeated node. All routes are computed once at startup; filters narrow them down.
+- A **sink** is a node with `kind: "rds"`. `sqs` is a queue, not SQL, so it is not a sink.
+- `publicStart` + `endsInSink` returns no routes: `frontend` only reaches `admin-basic-info-service` and its leaf services, and `gateway-service` has no edges.
