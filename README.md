@@ -12,6 +12,9 @@ API_KEY=<choose-a-key> npm run dev
 # frontend
 cd frontend && npm install
 API_KEY=<same-key> npm run dev   # Vite proxies /api/* to the backend and adds the key
+
+# backend unit tests
+cd backend && npm test
 ```
 
 ## API
