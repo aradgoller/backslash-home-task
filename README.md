@@ -22,6 +22,7 @@ All endpoints except `/health` require an `x-api-key` header matching `API_KEY`.
 |---|---|---|
 | GET | `/health` | Liveness check |
 | GET | `/graph` | Full graph as `{ nodes, edges }` |
+| GET | `/filters` | Available filters as `[{ name, description }]` |
 | GET | `/routes?filter=a&filter=b` | Routes matching **all** given filters, as `{ nodes, edges, routes }`. At least one filter is required. |
 
 Filters: `publicStart` (first node is `publicExposed`), `endsInSink` (last node is `rds`), `hasVulnerability` (any node has vulnerabilities).
@@ -48,6 +49,24 @@ curl -H "x-api-key: $API_KEY" localhost:3000/graph
 - **Layers:** router (paths) → controller (HTTP) → service (logic).
 - **Loading:** the JSON is loaded once at startup into memory (node map + adjacency list). The data is small and static, so no external cache is needed. The graph (and all routes) are built at module top level; Node runs that code only on the first import and caches the module, so every later `import { graph }` reuses the same in-memory object — no disk reads per request.
 - **Response shape:** flat `nodes` / `edges` with edges referencing node ids, which is ready for client graph libraries (React Flow, Cytoscape, D3).
+
+## Adding a filter
+
+Filters are pluggable. The endpoint, validation and UI have no filter-specific code.
+
+1. Add a `RouteFilter` to `backend/src/filters/filters.ts`:
+
+   ```ts
+   export const myFilter: RouteFilter = {
+     name: 'myFilter',
+     description: 'Shown as the checkbox label',
+     matches: (route) => route.length <= 3,
+   };
+   ```
+
+2. Add it to the list in `backend/src/filters/index.ts`.
+
+It is then accepted by `/routes?filter=myFilter`, listed by `GET /filters`, and shown as a checkbox in the UI.
 
 ## Assumptions & data notes
 

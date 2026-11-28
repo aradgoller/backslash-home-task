@@ -1,17 +1,6 @@
-import { graph } from '../graph/loader';
-import { GraphEdge, GraphNode } from '../graph/types';
-
-type Route = string[];
-
-const SINK_KINDS = ['rds'];
-
-const getNode = (name: string) => graph.nodes.get(name) as GraphNode;
-
-export const filters: Record<string, (route: Route) => boolean> = {
-  publicStart: (route) => getNode(route[0]).publicExposed === true,
-  endsInSink: (route) => SINK_KINDS.includes(getNode(route[route.length - 1]).kind),
-  hasVulnerability: (route) => route.some((name) => (getNode(name).vulnerabilities?.length ?? 0) > 0),
-};
+import { getNode, graph } from '../graph/loader';
+import { GraphEdge, Route } from '../graph/types';
+import { filterRegistry } from '../filters';
 
 // Every simple path (no repeated node) with at least 2 nodes, computed once.
 function enumerateRoutes(): Route[] {
@@ -31,8 +20,8 @@ function enumerateRoutes(): Route[] {
 const allRoutes = enumerateRoutes();
 
 export function getRoutes(filterNames: string[]) {
-  const selectedFilters = filterNames.map((name) => filters[name]);
-  const matchesAllFilters = (route: Route) => selectedFilters.every((filter) => filter(route));
+  const selectedFilters = filterNames.map((name) => filterRegistry.get(name)!);
+  const matchesAllFilters = (route: Route) => selectedFilters.every((filter) => filter.matches(route));
   const routes = allRoutes.filter(matchesAllFilters);
 
   const nodeNames = new Set(routes.flat());

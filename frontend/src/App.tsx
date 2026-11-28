@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 import { ReactFlow, Background, Controls, type Node, type Edge, MarkerType } from '@xyflow/react'
 import dagre from '@dagrejs/dagre'
 import '@xyflow/react/dist/style.css'
-import { fetchGraph, fetchRoutes, type GraphResponse } from './api'
-
-const FILTERS = [
-  { name: 'publicStart', label: 'Starts in public service' },
-  { name: 'endsInSink', label: 'Ends in sink (rds)' },
-  { name: 'hasVulnerability', label: 'Has vulnerability' },
-]
+import { fetchFilters, fetchGraph, fetchRoutes, type FilterInfo, type GraphResponse } from './api'
 
 const NODE_WIDTH = 180
 const NODE_HEIGHT = 40
@@ -52,6 +46,13 @@ function App() {
   const [flow, setFlow] = useState<{ nodes: Node[]; edges: Edge[] }>()
   const [error, setError] = useState<string>()
   const [selectedFilters, setSelectedFilters] = useState<string[]>([])
+  const [filters, setFilters] = useState<FilterInfo[]>([])
+
+  useEffect(() => {
+    fetchFilters()
+      .then(setFilters)
+      .catch((err) => setError(err.message))
+  }, [])
 
   useEffect(() => {
     const request = selectedFilters.length > 0 ? fetchRoutes(selectedFilters) : fetchGraph()
@@ -72,14 +73,14 @@ function App() {
   return (
     <div style={{ width: '100vw', height: '100vh' }}>
       <div className="filters">
-        {FILTERS.map((filter) => (
+        {filters.map((filter) => (
           <label key={filter.name}>
             <input
               type="checkbox"
               checked={selectedFilters.includes(filter.name)}
               onChange={() => toggleFilter(filter.name)}
             />
-            {filter.label}
+            {filter.description}
           </label>
         ))}
         {flow.nodes.length === 0 && <span>No routes match these filters</span>}

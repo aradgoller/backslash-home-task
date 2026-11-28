@@ -34,3 +34,5 @@ export function loadGraph(filePath: string): Graph {
 const GRAPH_FILE = process.env.GRAPH_FILE || path.resolve(__dirname, '../../data/train-ticket-be.json');
 
 export const graph = loadGraph(GRAPH_FILE);
+
+export const getNode = (name: string) => graph.nodes.get(name) as GraphNode;

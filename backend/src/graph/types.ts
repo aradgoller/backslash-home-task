@@ -25,3 +25,6 @@ export interface Graph {
   nodes: Map<string, GraphNode>;
   adjacency: Map<string, string[]>;
 }
+
+// A route is an ordered list of node names.
+export type Route = string[];

@@ -28,6 +28,17 @@ export async function fetchRoutes(filters: string[]): Promise<RoutesResponse> {
   return res.json()
 }
 
+export interface FilterInfo {
+  name: string
+  description: string
+}
+
+export async function fetchFilters(): Promise<FilterInfo[]> {
+  const res = await fetch('/api/filters')
+  if (!res.ok) throw new Error(`Failed to load filters: ${res.status}`)
+  return res.json()
+}
+
 export async function fetchGraph(): Promise<GraphResponse> {
   const res = await fetch('/api/graph')
   if (!res.ok) throw new Error(`Failed to load graph: ${res.status}`)
